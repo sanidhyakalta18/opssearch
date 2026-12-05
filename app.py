@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+from retrieval_rerank import rank_passages
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
@@ -211,7 +212,14 @@ def answer_question(question: str) -> dict[str, Any]:
         )[0]
 
         scores = vectors @ query_vector
-        selected = np.argsort(scores)[::-1][:3]
+
+        selected = rank_passages(
+            question,
+            chunks,
+            scores,
+            method="capability",
+            top_k=3
+        )
 
         passages = []
         evidence = []
