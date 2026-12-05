@@ -80,3 +80,91 @@ and a source inspection interface.
 
 This is an independent portfolio project and is not affiliated with
 ClickPost or any carrier.
+
+## Retrieval Evaluation and Improvements
+
+### Objective
+
+Improve the reliability of document retrieval by evaluating
+individual queries, identifying ranking failures, and testing
+alternative retrieval strategies.
+
+### Evaluation Setup
+
+The system was evaluated using:
+
+- 24 labelled development questions.
+- 8 additional validation questions.
+- 6 existing end-to-end regression tests.
+
+The retrieval evaluation measures:
+
+- Recall@3
+- Mean Reciprocal Rank (MRR)
+- Top-1 retrieval accuracy
+
+### Retrieval Strategies Compared
+
+1. Baseline: Gemini embeddings with cosine similarity.
+2. Hybrid: Cosine similarity with lexical-overlap boosting.
+3. Capability-aware: Cosine similarity with targeted reranking
+   for questions about the assistant's capabilities.
+
+### Development Set Results (24 Questions)
+
+| Metric | Baseline | Hybrid | Capability-Aware |
+|---|---|---|---|
+| Recall@3 | 1.000 | 1.000 | 1.000 |
+| MRR | 0.972 | 0.972 | 1.000 |
+| Top-1 Accuracy | 95.8% | 95.8% | 100% |
+
+### Additional Validation (8 Questions)
+
+| Metric | Baseline | Capability-Aware |
+|---|---|---|
+| Recall@3 | 1.000 | 1.000 |
+| MRR | 0.938 | 1.000 |
+| Top-1 Accuracy | 87.5% | 100% |
+
+### Failure Analysis
+
+The baseline ranked the correct "Demo scope" document third for:
+
+"Can the assistant update the delivery status of an order?"
+
+The query contained operational terminology, but the user was
+actually asking about the assistant's capabilities.
+
+The lexical hybrid experiment did not improve retrieval rankings.
+
+A capability-aware reranking rule moved the correct document
+to first position.
+
+On the additional validation set, the same strategy improved
+the ranking of:
+
+"Can the system contact customers on its own?"
+
+The relevant document moved from second to first position.
+
+### Regression Testing
+
+After integrating capability-aware retrieval, all 6 existing
+end-to-end regression tests passed with 0 API/runtime errors.
+
+### Limitations
+
+- All documents are synthetic logistics SOPs.
+- The evaluation sets contain only 32 labelled questions.
+- The capability-aware rule was developed using observed failures.
+- Results do not establish generalization to production data.
+- Retrieval relevance does not independently establish factual
+  correctness of generated answers.
+
+### Engineering Decision
+
+Retained capability-aware reranking because it improved ranking
+metrics on the evaluated questions without observed regressions.
+
+The original cosine-similarity retriever remains available
+for comparison in the evaluation scripts.
