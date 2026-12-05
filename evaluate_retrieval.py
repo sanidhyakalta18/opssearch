@@ -12,7 +12,8 @@ from pathlib import Path
 import numpy as np
 
 from app import api_client, get_index, embed
-from evaluate import CASES
+from evaluate import CASES as ORIGINAL_CASES
+from retrieval_cases import CASES as HARD_CASES
 
 
 def evaluate_retrieval():
@@ -20,9 +21,9 @@ def evaluate_retrieval():
 
     # Only supported questions have a known relevant document.
     test_cases = [
-        case for case in CASES
-        if case["supported"] and case["heading"]
-    ]
+    case for case in ORIGINAL_CASES
+    if case["supported"] and case["heading"]
+] + HARD_CASES
 
     with api_client() as client:
         chunks, vectors = get_index(client)
