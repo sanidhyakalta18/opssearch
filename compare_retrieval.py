@@ -1,6 +1,10 @@
 
 """
-Compare baseline cosine similarity and hybrid retrieval.
+Compare three OpsSearch retrieval strategies:
+
+1. Baseline cosine similarity
+2. Hybrid lexical and semantic retrieval
+3. Capability-aware retrieval
 
 Evaluates 24 labelled questions using:
 - Recall@3
@@ -12,8 +16,6 @@ Does not modify the original application.
 
 import json
 from pathlib import Path
-
-import numpy as np
 
 from app import api_client, get_index, embed
 from evaluate import CASES as ORIGINAL_CASES
@@ -72,6 +74,9 @@ def evaluate(method, chunks, vectors, query_vectors, cases):
 
     n = len(results)
 
+    if n == 0:
+        raise ValueError("No evaluation cases found.")
+
     return {
         "method": method,
         "total_questions": n,
@@ -94,24 +99,32 @@ def main():
     with api_client() as client:
         chunks, vectors = get_index(client)
 
-        # Embed once so both strategies receive identical input.
+        # Generate embeddings once for a fair comparison.
         query_vectors = embed(
             client,
             [case["question"] for case in cases],
             "RETRIEVAL_QUERY"
         )
 
+    # Method 1: Original cosine similarity
     baseline = evaluate(
         "baseline", chunks, vectors, query_vectors, cases
     )
 
+    # Method 2: Lexical and semantic hybrid
     hybrid = evaluate(
         "hybrid", chunks, vectors, query_vectors, cases
     )
 
+    # Method 3: Capability-aware reranking
+    capability = evaluate(
+        "capability", chunks, vectors, query_vectors, cases
+    )
+
     report = {
         "baseline": baseline,
-        "hybrid": hybrid
+        "hybrid": hybrid,
+        "capability": capability
     }
 
     Path("retrieval_comparison.json").write_text(
@@ -121,7 +134,7 @@ def main():
 
     print("\n===== RETRIEVAL COMPARISON =====")
 
-    for result in (baseline, hybrid):
+    for result in (baseline, hybrid, capability):
         print(f"\nMethod: {result['method']}")
         print(f"Questions: {result['total_questions']}")
         print(f"Recall@3: {result['recall_at_3']:.3f}")
@@ -133,15 +146,30 @@ def main():
 
     print("\n===== RANKING CHANGES =====")
 
-    for old, new in zip(
-        baseline["results"], hybrid["results"]
-    ):
-        if old["rank"] != new["rank"]:
-            print(f"\nQuestion: {old['question']}")
-            print(f"Expected: {old['expected']}")
-            print(f"Baseline rank: {old['rank']}")
-            print(f"Hybrid rank: {new['rank']}")
-            print(f"Hybrid retrieved: {new['retrieved']}")
+    for method_name, comparison in [
+        ("hybrid", hybrid),
+        ("capability", capability)
+    ]:
+        changes = 0
+
+        for old, new in zip(
+            baseline["results"], comparison["results"]
+        ):
+            if old["rank"] != new["rank"]:
+                changes += 1
+
+                print(f"\nMethod: {method_name}")
+                print(f"Question: {old['question']}")
+                print(f"Expected: {old['expected']}")
+                print(f"Baseline rank: {old['rank']}")
+                print(f"New rank: {new['rank']}")
+                print(f"Retrieved: {new['retrieved']}")
+
+        if changes == 0:
+            print(
+                f"\n{method_name}: "
+                "No changes in expected-document rank."
+            )
 
     print("\nReport saved: retrieval_comparison.json")
 

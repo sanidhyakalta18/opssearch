@@ -31,7 +31,26 @@ def rank_passages(question, chunks, similarities,
 
     if method == "baseline":
         return np.argsort(cosine_scores)[::-1][:top_k]
+    if method == "capability":
+        query = question.lower()
 
+        capability_terms = (
+            "can the assistant",
+            "can this tool",
+            "can opssearch",
+            "can the system",
+            "does the assistant",
+            "does this tool",
+        )
+
+        adjusted_scores = cosine_scores.copy()
+
+        if any(term in query for term in capability_terms):
+            for i, chunk in enumerate(chunks):
+                if chunk["heading"] == "Demo scope":
+                        adjusted_scores[i] += 0.20
+
+        return np.argsort(adjusted_scores)[::-1][:top_k]
     if method != "hybrid":
         raise ValueError(f"Unknown ranking method: {method}")
 
