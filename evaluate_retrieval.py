@@ -14,6 +14,7 @@ import numpy as np
 from app import api_client, get_index, embed
 from evaluate import CASES as ORIGINAL_CASES
 from retrieval_cases import CASES as HARD_CASES
+from challenging_cases import CASES as CHALLENGING_CASES
 
 
 def evaluate_retrieval():
@@ -23,7 +24,7 @@ def evaluate_retrieval():
     test_cases = [
     case for case in ORIGINAL_CASES
     if case["supported"] and case["heading"]
-] + HARD_CASES
+] + HARD_CASES + CHALLENGING_CASES
 
     with api_client() as client:
         chunks, vectors = get_index(client)
